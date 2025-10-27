@@ -1,0 +1,59 @@
+#include <stdlib.h>
+#include <string.h>
+#include <stdio.h>
+
+#define MAX_IPS 1000
+
+// Helper function to check if a substring is a valid IP part
+int isValid(char *s, int start, int len) {
+    if (len == 0 || len > 3) return 0;
+    if (s[start] == '0' && len > 1) return 0; // no leading zeros
+
+    int num = 0;
+    for (int i = 0; i < len; i++) {
+        num = num * 10 + (s[start + i] - '0');
+    }
+    return num >= 0 && num <= 255;
+}
+
+// Backtracking helper
+void backtrack(char *s, int start, int part, char *path, int pathIndex, 
+               char **result, int *returnSize, int n) {
+    // Base case: 4 parts used and reached end of string
+    if (part == 4 && start == n) {
+        path[pathIndex - 1] = '\0'; // remove last '.'
+        result[*returnSize] = strdup(path);
+        (*returnSize)++;
+        return;
+    }
+
+    // Stop if 4 parts are already used but string still remains
+    if (part >= 4) return;
+
+    // Try all possible segment lengths (1 to 3 digits)
+    for (int len = 1; len <= 3 && start + len <= n; len++) {
+        if (!isValid(s, start, len)) continue;
+        
+        // Copy the segment to path
+        strncpy(path + pathIndex, s + start, len);
+        pathIndex += len;
+        path[pathIndex++] = '.';
+        
+        backtrack(s, start + len, part + 1, path, pathIndex, result, returnSize, n);
+        
+        // Backtrack (undo)
+        pathIndex -= (len + 1);
+    }
+}
+
+char **restoreIpAddresses(char *s, int *returnSize) {
+    int n = strlen(s);
+    *returnSize = 0;
+    if (n < 4 || n > 12) return NULL; // quick reject
+
+    char **result = (char **)malloc(sizeof(char *) * MAX_IPS);
+    char path[20]; // enough to hold "255.255.255.255"
+    
+    backtrack(s, 0, 0, path, 0, result, returnSize, n);
+    return result;
+}
